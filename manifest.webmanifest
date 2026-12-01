@@ -1,0 +1,13 @@
+{
+  "name": "שגרת טיפוח",
+  "short_name": "שגרת טיפוח",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F5F3F6",
+  "theme_color": "#6A3D68",
+  "icons": [
+    { "src": "icon.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>שגרת טיפוח</title>
+<meta name="theme-color" content="#6A3D68">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="שגרת טיפוח">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F5F3F6; --card:#FFFFFF; --ink:#211C26; --muted:#6E6577; --line:#E5DEE8;
+  --accent:#6A3D68; --accent-ink:#FFFFFF; --accent-soft:#EFE3EE; --sage:#4F7A62; --sage-soft:#E2EEE6;
+  --warn:#9A5B12; --warn-soft:#FBEBD3;
+  --t-reg:#DDEAFB; --t-reg-ink:#1F4E8C; --t-oil:#FFF0B0; --t-oil-ink:#7A5E00; --t-mask:#E8DCF6; --t-mask-ink:#5B3A8A;
+  --t-min:#E6E4E8; --t-min-ink:#46414B; --t-heal:#D6EFDC; --t-heal-ink:#1E6B34; --t-hyd:#FBDDE8; --t-hyd-ink:#9C2759;
+  --wash:#CFE9F6; --wash-ink:#0B5A80;
+  --display:"Secular One","Assistant",system-ui,sans-serif; --body:"Assistant",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root{
+  color-scheme:dark;
+  --bg:#16131A; --card:#211C27; --ink:#EFE9F2; --muted:#A79DB1; --line:#3A3242;
+  --accent:#D9A8D5; --accent-ink:#2A1129; --accent-soft:#3A2A3B; --sage:#9CCBAE; --sage-soft:#22352A;
+  --warn:#F0BC74; --warn-soft:#3B2C17;
+  --t-reg:#1E2E45; --t-reg-ink:#A9C8F2; --t-oil:#3D3415; --t-oil-ink:#F0D777; --t-mask:#33284A; --t-mask-ink:#CDB6F0;
+  --t-min:#2E2A33; --t-min-ink:#CFC8D6; --t-heal:#1D3826; --t-heal-ink:#9FDCB1; --t-hyd:#43202F; --t-hyd-ink:#F3A9C6;
+  --wash:#163747; --wash-ink:#9FD6F0}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+.app{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) calc(88px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(14px + env(safe-area-inset-top,0px)) 0 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+header.top h1{font-family:var(--display);font-weight:400;font-size:1.45rem;margin:0}
+header.top .sub{color:var(--muted);font-size:.9rem}
+h2{font-family:var(--display);font-weight:400;font-size:1.2rem;margin:0}
+h3{font-size:1rem;margin:0;font-weight:700}
+.muted{color:var(--muted)}
+.view{display:flex;flex-direction:column;gap:16px;padding-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 18px;background:var(--accent);color:var(--accent-ink);cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.small{padding:7px 12px;min-height:34px;font-size:.9rem}
+.btn:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pill.sage{background:var(--sage-soft);color:var(--sage)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.line{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.notice{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 14px;font-weight:600;margin:0}
+.okbox{background:var(--sage-soft);color:var(--sage);border-radius:12px;padding:10px 14px;font-weight:600;margin:0}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dayt{font:inherit;border:1.5px solid transparent;border-radius:12px;padding:8px 2px 6px;background:var(--card);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.dayt .dn{font-size:.78rem;color:var(--muted)}
+.dayt .dd{font-weight:700;font-variant-numeric:tabular-nums}
+.dayt .sw{width:70%;height:6px;border-radius:4px}
+.dayt .ic{font-size:.8rem;min-height:1.1em}
+.dayt[aria-pressed="true"]{border-color:var(--accent)}
+.dayt.today .dd{color:var(--accent)}
+.tt-reg{background:var(--t-reg);color:var(--t-reg-ink)} .tt-oil{background:var(--t-oil);color:var(--t-oil-ink)} .tt-mask{background:var(--t-mask);color:var(--t-mask-ink)}
+.tt-min{background:var(--t-min);color:var(--t-min-ink)} .tt-heal{background:var(--t-heal);color:var(--t-heal-ink)} .tt-hyd{background:var(--t-hyd);color:var(--t-hyd-ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.legend .pill{font-weight:600}
+.daycard{display:flex;flex-direction:column;gap:14px}
+.dayhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.events{color:var(--muted);font-size:.95rem}
+.block{border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.block.am{background:var(--accent-soft)} .block.am h3{color:var(--accent)}
+.block.wash{background:var(--wash);color:var(--wash-ink)}
+.block.pm{border:1.5px solid var(--line)}
+.block.extra{background:var(--sage-soft);color:var(--sage)}
+.block.why{background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:.92rem}
+ol.steps,ul.plain{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:3px}
+.hair{font-size:.93rem}
+.build{display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.field .lbl{font-weight:700}
+input[type=date],input[type=time],textarea,select,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700}
+.status{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.spin{width:18px;height:18px;border:2.5px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chips button{font:inherit;flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grp{font-family:var(--display);font-size:1.02rem;color:var(--muted);margin:6px 2px -6px}
+.prod{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start}
+.prod .ph{width:72px;height:72px;border-radius:12px;background:#fff;border:1px solid var(--line);object-fit:contain}
+.prod .ph.ini{display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--display);font-size:1.4rem}
+.prod .nm{display:flex;flex-direction:column;gap:2px;min-width:0}
+.prod .brand{color:var(--muted);font-size:.88rem}
+.prod details{grid-column:1/-1}
+.prod summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:.92rem}
+dl.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:10px 0 0}
+dl.kv dt{color:var(--muted);font-size:.88rem;white-space:nowrap}
+dl.kv dd{margin:0}
+.tl{position:relative;display:flex;flex-direction:column;gap:12px;padding-inline-start:22px}
+.tl::before{content:"";position:absolute;inset-block:8px;inset-inline-start:7px;width:2px;background:var(--line)}
+.tl .card{position:relative}
+.tl .dot{position:absolute;inset-inline-start:-21px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--card);border:2.5px solid var(--muted)}
+.tl .dot.on{border-color:var(--sage);background:var(--sage)}
+.tl .dot.home{border-color:var(--accent)}
+.meta{font-size:.92rem;display:flex;flex-direction:column;gap:4px}
+.tip{display:flex;flex-direction:column;gap:8px}
+.tip .mine{background:var(--sage-soft);color:var(--sage);border-radius:10px;padding:8px 12px;font-size:.93rem}
+.tip a{color:var(--muted);font-size:.85rem}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px 8px;text-decoration:none;color:var(--muted);font-size:.8rem;font-weight:600}
+nav.tabs a .i{font-size:1.25rem;line-height:1}
+nav.tabs a[aria-current="page"]{color:var(--accent)}
+.empty{color:var(--muted);text-align:center;padding:28px 12px}
+.wnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wnav .wt{text-align:center;min-width:0;flex:1}
+.wnav .wt b{display:block;font-family:var(--display);font-weight:400;font-size:1.05rem}
+.wnav .wt span{font-size:.82rem;color:var(--muted)}
+.navb{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--accent);border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap;min-height:38px}
+.navb:disabled{color:var(--muted);opacity:.45;cursor:default}
+.form{display:flex;flex-direction:column;gap:12px}
+.form .hint{font-size:.82rem;color:var(--muted)}
+.form .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:700}
+.chk input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.linkbtn{font:inherit;background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;padding:4px 0}
+.danger{color:#B3261E}
+@media (prefers-color-scheme: dark){.danger{color:#F2B8B5}}
+.evrow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.evrow .t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.evrow .t b{overflow-wrap:anywhere}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kinds button{font:inherit;font-size:.85rem;border:1.5px solid var(--line);background:var(--bg);color:var(--muted);border-radius:999px;padding:4px 10px;cursor:pointer}
+.kinds button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700}
+.gbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media (max-width:420px){.dayt .dn{font-size:.7rem}.strip{gap:4px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="row" style="gap:10px;flex-wrap:nowrap;min-width:0"><img src="icon.png" alt="" width="40" height="40" style="border-radius:10px;flex:none"><div style="min-width:0">
+      <h1 id="hTitle">שגרת טיפוח</h1>
+      <div class="sub" id="hSub"></div>
+    </div></div>
+  </header>
+
+  <section class="view" id="v-week">
+    <div id="calBar"></div>
+    <div id="weekNotice"></div>
+    <button class="btn" id="buildBtn" type="button">✨ בניית שגרה לשבוע הקרוב</button>
+    <div class="card build" id="buildPanel" hidden></div>
+    <div id="weekBody"></div>
+  </section>
+
+  <section class="view" id="v-products" hidden>
+    <button class="btn" id="addProdBtn" type="button">＋ הוספת תכשיר שרכשתי</button>
+    <div class="card form" id="prodForm" hidden></div>
+    <div class="chips" id="prodChips" role="group" aria-label="סינון תכשירים"></div>
+    <div id="prodList" class="view" style="padding-top:0"></div>
+  </section>
+
+  <section class="view" id="v-next" hidden>
+    <p class="muted" style="margin:0">מה נכנס לשגרה בהמשך, לפי הסדר. כשמוצר מגיע הביתה, לחצי "הגיע". כשמתחילים להשתמש בו, לחצי "התחלתי", והשגרה הבאה תכלול אותו.</p>
+    <div class="tl" id="nextList"></div>
+  </section>
+
+  <section class="view" id="v-tips" hidden>
+    <div class="chips" id="tipChips" role="group" aria-label="סינון טיפים"></div>
+    <div id="tipList" class="view" style="padding-top:0"></div>
+    <div class="card form" id="backupCard">
+      <h2>גיבוי והעברה בין מכשירים</h2>
+      <p class="muted" style="margin:0">כל השינויים שלך נשמרים בדפדפן של המכשיר הזה בלבד. כדי לעבור לטלפון אחר או למחשב, ייצאי קובץ גיבוי והעלי אותו שם.</p>
+      <div class="row"><button class="btn small" type="button" id="expBtn">⬇️ ייצוא גיבוי</button>
+        <label class="btn small ghost" style="display:inline-flex;align-items:center">⬆️ ייבוא גיבוי<input type="file" id="impFile" accept="application/json,.json" hidden></label>
+        <button class="linkbtn danger" type="button" id="resetBtn">איפוס הכל</button></div>
+      <div id="backupMsg"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs" aria-label="ניווט">
+  <div class="in">
+    <a href="#week" data-v="week"><span class="i" aria-hidden="true">🗓️</span>השבוע</a>
+    <a href="#products" data-v="products"><span class="i" aria-hidden="true">🧴</span>התכשירים</a>
+    <a href="#next" data-v="next"><span class="i" aria-hidden="true">🧭</span>מה בהמשך</a>
+    <a href="#tips" data-v="tips"><span class="i" aria-hidden="true">💡</span>טיפים</a>
+  </div>
+</nav>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const E = window.BeautyEngine, DATA = window.BEAUTY_DATA;
+const { iso, dm, addDays, parseISO, midnight, KIND_LABELS, KIND_ORDER, DAYS } = E;
+const todayISO = () => iso(new Date());
+
+/* ---------- אחסון מקומי ---------- */
+const KEY = "beautyApp.v1";
+function freshState(){ return { current:null, history:[], tracking: JSON.parse(JSON.stringify(DATA.tracking)), patches:{}, added:[], removed:[] }; }
+function load(){ try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.tracking) return s; } catch {} return freshState(); }
+let P = load();
+let memOnly = false;
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { memOnly = true; } }
+function products(){
+  const base = DATA.products.filter(p => !P.removed.includes(p.id)).map(p => ({ ...p, ...(P.patches[p.id] || {}) }));
+  return base.concat(P.added).sort((a,b) => (a.order||0) - (b.order||0));
+}
+const S = { wi:null, sel:null, editing:false, prodFilter:"הכל", tipFilter:"הכל", draft:null, ctx:null, editProd:null, delArm:false, startNow:[] };
+const roadmapView = () => DATA.roadmap.map(r => {
+  const p = r.product ? products().find(x => x.id === r.product) : null;
+  const st = p ? (p.status === "בשימוש" ? "בשימוש" : p.status === "בבית" ? "בבית" : p.status === "נגמר" ? "בשימוש" : "בדרך") : r.status;
+  return { ...r, status: st };
+});
+
+/* ---------- ניתוב ---------- */
+const VIEWS = ["week","products","next","tips"];
+function route(){
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "week";
+  VIEWS.forEach(n => { $("#v-"+n).hidden = n !== v; });
+  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.v === v ? "page" : "false"));
+  $("#hTitle").textContent = {week:"שגרת טיפוח", products:"התכשירים שלי", next:"מה בהמשך", tips:"טיפים"}[v];
+  const prods = products();
+  $("#hSub").textContent = v === "week" ? "שגרה שבועית לפנים ולשיער" : v === "products" ? `${prods.filter(p=>p.status==="בשימוש").length} בשימוש · ${prods.filter(p=>p.status==="בדרך"||p.status==="בבית").length} מחכים` : v === "next" ? "המסלול שלך, צעד אחרי צעד" : "mama michie · גל בשן · רופאי עור";
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- יומן Google ---------- */
+const G = { token:null, exp:0 };
+const CLIENT_ID = (window.APP_CONFIG && window.APP_CONFIG.googleClientId) || "";
+const gReady = () => !!(window.google && google.accounts && google.accounts.oauth2);
+const gConnected = () => !!G.token && Date.now() < G.exp;
+function gConnect(){
+  return new Promise((resolve, reject) => {
+    if (!CLIENT_ID) return reject({code:"no_client"});
+    let tries = 0;
+    const go = () => {
+      if (!gReady()){ if (++tries > 30) return reject({code:"no_gis"}); return setTimeout(go, 200); }
+      const tc = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID, scope: "https://www.googleapis.com/auth/calendar.readonly",
+        callback: r => { if (r.error) return reject({code:r.error}); G.token = r.access_token; G.exp = Date.now() + (Number(r.expires_in||3600) - 60) * 1000; resolve(); },
+        error_callback: e => reject({code:(e && e.type) || "popup"})
+      });
+      tc.requestAccessToken();
+    };
+    go();
+  });
+}
+async function gget(url){
+  const r = await fetch(url, { headers:{ Authorization:"Bearer " + G.token } });
+  if (r.status === 401){ G.token = null; throw {code:"auth"}; }
+  if (!r.ok) throw {code:"http_"+r.status};
+  return r.json();
+}
+const gErr = e => ({ no_client:"חיבור היומן עוד לא הוגדר באפליקציה (ראי README).", no_gis:"לא הצלחתי לטעון את שירות ההתחברות של Google. בדקי חיבור לאינטרנט.", popup_closed:"חלון ההתחברות נסגר.", popup_failed_to_open:"הדפדפן חסם את חלון ההתחברות. אפשרי חלונות קופצים לאתר ונסי שוב.", access_denied:"לא אישרת גישה ליומן.", auth:"ההתחברות פגה. התחברי שוב." }[e && e.code] || "לא הצלחתי לקרוא את היומן. נסי שוב.");
+async function gEvents(from, to){
+  const cals = await gget("https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=50");
+  const use = (cals.items || []).filter(c => c.selected !== false && !/holiday|#contacts|#weather/i.test(c.id));
+  const out = [], seen = new Set();
+  await Promise.all(use.map(async c => {
+    const q = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents:"true", orderBy:"startTime", maxResults:"100" });
+    let data; try { data = await gget(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?${q}`); } catch(e){ if (e.code === "auth") throw e; return; }
+    for (const e of data.items || []){
+      if (e.status === "cancelled" || ["workingLocation","birthday"].includes(e.eventType)) continue;
+      const me = (e.attendees || []).find(a => a.self);
+      if (me && me.responseStatus === "declined") continue;
+      const key = e.iCalUID || e.id; if (seen.has(key)) continue; seen.add(key);
+      const allDay = !!(e.start && e.start.date);
+      const start = allDay ? parseISO(e.start.date) : new Date(e.start.dateTime);
+      const end = allDay ? parseISO(e.end.date) : new Date(e.end.dateTime);
+      out.push({ title: e.summary || "(בלי כותרת)", location: e.location || "", start, end, allDay });
+    }
+  }));
+  return out.sort((a,b) => a.start - b.start);
+}
+function renderCalBar(){
+  const el = $("#calBar");
+  if (!CLIENT_ID){ el.innerHTML = ""; return; }
+  el.innerHTML = gConnected()
+    ? `<div class="okbox">✓ היומן מחובר</div>`
+    : `<div class="card gbar"><div><h3>חיבור ליומן Google</h3><span class="muted" style="font-size:.9rem">כדי שאוכל לקרוא את האירועים ולבנות את השבוע. קריאה בלבד, והנתונים לא נשלחים לשום מקום.</span></div><button class="btn small" id="gBtn" type="button">התחברות ליומן</button></div>`;
+  const b = $("#gBtn");
+  if (b) b.onclick = async () => { b.disabled = true; try { await gConnect(); } catch(e){ el.insertAdjacentHTML("beforeend", `<p class="notice">${esc(gErr(e))}</p>`); b.disabled = false; return; } renderCalBar(); };
+}
+
+/* ---------- תצוגת שבוע ---------- */
+function weeks(){
+  const cur = P.current && P.current.plan && P.current.plan.days && P.current.plan.days.length ? P.current.plan : null;
+  const list = P.history.filter(h => h.plan && h.plan.days && h.plan.days.length && (!cur || h.id !== cur.week_start)).map(h => ({ ref:h.id, plan:h.plan, id:h.id }));
+  if (cur) list.push({ ref:"current", plan:cur, id:cur.week_start, current:true });
+  return list.sort((a,b) => (a.current?1:0)-(b.current?1:0) || String(a.id).localeCompare(String(b.id)));
+}
+function typeClass(t=""){
+  if (t.includes("שמן")) return "tt-oil"; if (t.includes("מסכה")) return "tt-mask"; if (t.includes("מינימום")) return "tt-min";
+  if (t.includes("החלמה")) return "tt-heal"; if (t.includes("לחות")) return "tt-hyd"; return "tt-reg";
+}
+function renderWeek(){
+  const body = $("#weekBody"), note = $("#weekNotice");
+  const W = weeks();
+  if (!W.length){ note.innerHTML = ""; body.innerHTML = `<div class="card empty">עוד אין שגרה שמורה. לחצי על "בניית שגרה לשבוע הקרוב" כדי ליצור את הראשונה.</div>`; return; }
+  if (S.wi == null || S.wi >= W.length) S.wi = W.length - 1;
+  const wk = W[S.wi], plan = wk.plan;
+  const isos = plan.days.map(d => d.iso);
+  const last = isos[isos.length-1];
+  note.innerHTML = !wk.current ? `<div class="notice">את מסתכלת על שבוע קודם.</div>` : (last && last < todayISO() ? `<div class="notice">השבוע הזה כבר הסתיים. זו השגרה האחרונה שבנית, עד שתבני חדשה.</div>` : "");
+  if (S.sel == null || S.sel >= plan.days.length){ const t = isos.indexOf(todayISO()); S.sel = t >= 0 ? t : 0; }
+  const range = `${plan.days[0].date}–${plan.days[plan.days.length-1].date}`;
+  const wnav = `<div class="wnav"><button type="button" class="navb" id="wPrev" ${S.wi<=0?"disabled":""}>→ שבוע קודם</button>
+    <div class="wt"><b>${esc(range)}</b><span>${wk.current ? "השבוע השמור" : "שבוע קודם"}</span></div>
+    <button type="button" class="navb" id="wNext" ${S.wi>=W.length-1?"disabled":""}>שבוע הבא ←</button></div>`;
+  const strip = plan.days.map((d,i) => `<button type="button" class="dayt${isos[i]===todayISO()?" today":""}" aria-pressed="${i===S.sel}" data-i="${i}" aria-label="${esc(d.day)} ${esc(d.date)}">
+      <span class="dn">${esc(String(d.day||"").slice(0,3))}</span><span class="dd">${esc(d.date)}</span><span class="sw ${typeClass(d.pm_type)}"></span><span class="ic">${d.wash?"🚿":""}${d.changed?"•":""}</span></button>`).join("");
+  const d = plan.days[S.sel];
+  const li = a => (a||[]).map(x => `<li>${esc(x)}</li>`).join("");
+  const reminders = (plan.reminders||[]).length ? `<div class="card"><h2>תזכורות לשבוע</h2><ul class="plain" style="margin-top:8px">${li(plan.reminders)}</ul></div>` : "";
+  const dayHtml = S.editing ? editDayHtml(d) : `<article class="card daycard">
+    <div class="dayhead"><div><h2>יום ${esc(d.day)} · ${esc(d.date)}${isos[S.sel]===todayISO()?" · היום":""}</h2><div class="events">${d.events && d.events!=="–" ? esc(d.events) : "אין אירועים מיוחדים"}</div></div>
+      <div class="row" style="gap:8px"><span class="pill ${typeClass(d.pm_type)}">${esc(d.pm_type||"ערב רגיל")}</span><button type="button" class="btn small ghost" id="editDay">✏️ עריכה</button></div></div>
+    <div class="block am"><h3>☀️ בוקר</h3><ol class="steps">${li(d.am)}</ol><div class="hair">💇 ${esc(d.hair_am||"")}</div></div>
+    ${d.wash ? `<div class="block wash"><h3>🚿 חפיפה</h3><ol class="steps">${li(d.wash_products)}</ol></div>` : ""}
+    <div class="block pm"><h3>🌙 ערב · ${esc(d.pm_type||"")}</h3><ol class="steps">${li(d.pm)}</ol></div>
+    ${(d.extras||[]).length ? `<div class="block extra"><h3>✨ תוספות להיום</h3><ul class="plain">${li(d.extras)}</ul></div>` : ""}
+    ${d.why ? `<div class="block why">${d.edited ? "הערה" : "למה"}: ${esc(d.why)}</div>` : ""}</article>`;
+  body.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px">${wnav}<div class="strip" role="group" aria-label="ימי השבוע">${strip}</div>
+    <div class="legend"><span class="pill tt-reg">רגיל</span><span class="pill tt-oil">שמן</span><span class="pill tt-mask">מסכה</span><span class="pill tt-min">מינימום</span><span class="pill tt-heal">החלמה</span><span class="pill tt-hyd">לחות</span><span class="pill line">🚿 חפיפה</span></div></div>${dayHtml}${reminders}`;
+  body.querySelectorAll(".dayt").forEach(b => b.addEventListener("click", () => { if (S.editing) return; S.sel = Number(b.dataset.i); renderWeek(); }));
+  const go = n => { if (S.editing) return; S.wi = n; S.sel = null; renderWeek(); };
+  $("#wPrev").onclick = () => go(S.wi - 1); $("#wNext").onclick = () => go(S.wi + 1);
+  const eb = $("#editDay"); if (eb) eb.onclick = () => { S.editing = true; renderWeek(); $("#eAm") && $("#eAm").focus(); };
+  if (S.editing){ $("#eCancel").onclick = () => { S.editing = false; renderWeek(); }; $("#eSave").onclick = () => saveDay(wk); }
+}
+const PM_TYPES = ["ערב רגיל","ערב שמן","ערב מסכה","ערב החלמה","שגרת מינימום","ערב לחות","ערכת יואב"];
+const lines = t => String(t||"").split("\n").map(s => s.trim()).filter(Boolean);
+function editDayHtml(d){
+  const opts = [...new Set([...PM_TYPES, d.pm_type||"ערב רגיל"])].map(t => `<option ${t===(d.pm_type||"ערב רגיל")?"selected":""}>${esc(t)}</option>`).join("");
+  const ta = (id, label, arr, hint) => `<div class="field"><label for="${id}">${label}</label><textarea id="${id}" rows="${Math.max(3,(arr||[]).length+1)}">${esc((arr||[]).join("\n"))}</textarea>${hint?`<span class="hint">${hint}</span>`:""}</div>`;
+  return `<article class="card form"><h2>עריכה · ${esc(d.day)} ${esc(d.date)}</h2>
+    <div class="field"><label for="eEv">אירועים</label><input type="text" id="eEv" value="${esc(d.events && d.events!=="–" ? d.events : "")}"></div>
+    ${ta("eAm","☀️ בוקר – פנים", d.am, "שלב אחד בכל שורה, לפי סדר המריחה")}
+    <div class="field"><label for="eHair">☀️ בוקר – שיער</label><input type="text" id="eHair" value="${esc(d.hair_am||"")}"></div>
+    <label class="chk"><input type="checkbox" id="eWash" ${d.wash?"checked":""}> 🚿 חפיפה ביום הזה</label>
+    ${ta("eWashP","שלבי החפיפה", d.wash_products)}
+    <div class="field"><label for="eType">סוג הערב</label><select id="eType">${opts}</select></div>
+    ${ta("ePm","🌙 ערב – פנים", d.pm)}${ta("eEx","✨ תוספות להיום", d.extras)}
+    <div class="field"><label for="eWhy">הערה</label><input type="text" id="eWhy" value="${esc(d.why||"")}"></div>
+    <div class="row"><button class="btn" type="button" id="eSave">שמירת השינויים</button><button class="btn ghost" type="button" id="eCancel">ביטול</button></div></article>`;
+}
+function saveDay(wk){
+  const plan = wk.plan, d = plan.days[S.sel];
+  Object.assign(d, { events: $("#eEv").value.trim() || "–", am: lines($("#eAm").value), hair_am: $("#eHair").value.trim(), wash: $("#eWash").checked,
+    wash_products: $("#eWash").checked ? lines($("#eWashP").value) : [], pm_type: $("#eType").value, pm: lines($("#ePm").value), extras: lines($("#eEx").value), why: $("#eWhy").value.trim(), edited:true });
+  if (wk.current) P.current.plan = plan; else { const h = P.history.find(x => x.id === wk.ref); if (h) h.plan = plan; }
+  save(); S.editing = false; renderWeek();
+}
+
+/* ---------- בניית שגרה ---------- */
+const BP = () => $("#buildPanel");
+function effectiveTracking(){
+  const t = JSON.parse(JSON.stringify(P.tracking));
+  const set = new Set(t.washes || []);
+  const prev = P.current && P.current.plan;
+  if (prev) prev.days.forEach(d => { if (d.wash && d.iso < todayISO()) set.add(d.iso); });
+  t.washes = [...set].sort();
+  return t;
+}
+function lastWashISO(){ const w = effectiveTracking().washes.filter(x => x <= todayISO()); return w[w.length-1] || ""; }
+const spinner = t => `<div class="status"><span class="spin" aria-hidden="true"></span><span>${esc(t)}</span></div>`;
+function openBuild(){
+  const p = BP(); p.hidden = false; $("#buildBtn").hidden = true; S.startNow = [];
+  const arriving = roadmapView().filter(r => r.status === "בדרך" && r.product);
+  const now = new Date();
+  p.innerHTML = `<h2>שגרה חדשה מ${esc(DAYS[now.getDay()])} ${esc(dm(now))}</h2>
+    <p class="muted" style="margin:0">כמה פרטים, אחר כך אקרא את היומן ל-10 הימים הקרובים ואבנה את השבוע לפי הכללים שלך.</p>
+    <div class="field"><label for="fWash">מתי חפפת לאחרונה?</label><input type="date" id="fWash" value="${esc(lastWashISO())}" max="${todayISO()}"></div>
+    <div class="field"><span class="lbl" id="lSkin">איך העור הגיב בשבוע שעבר?</span><div class="seg" role="group" aria-labelledby="lSkin" id="fSkin">${["תקין","קצת גירוי","גירוי משמעותי"].map((x,i)=>`<button type="button" aria-pressed="${i===0}">${x}</button>`).join("")}</div></div>
+    <div class="field"><span class="lbl" id="lPim">יש פצעון כרגע?</span><div class="seg" role="group" aria-labelledby="lPim" id="fPim"><button type="button" aria-pressed="false">כן</button><button type="button" aria-pressed="true">לא</button></div></div>
+    ${arriving.length ? `<div class="field"><span class="lbl" id="lArr">משהו מאלה הגיע?</span><div class="seg" role="group" aria-labelledby="lArr" id="fArr">${arriving.map(r=>`<button type="button" aria-pressed="false" data-p="${esc(r.product)}">${esc(r.title)}</button>`).join("")}</div></div>` : ""}
+    <div class="field"><label for="fNote">משהו נוסף לתזכורות? (לא חובה)</label><textarea id="fNote" placeholder="למשל: לבדוק תאריך תפוגה כשמגיע"></textarea></div>
+    <div class="row"><button class="btn" id="goEvents" type="button">המשך ליומן</button><button class="btn ghost" id="cancelBuild" type="button">ביטול</button></div>
+    <div id="buildOut"></div>`;
+  p.querySelectorAll(".seg").forEach(g => g.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (g.id === "fArr"){ b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); return; }
+    g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  }));
+  $("#cancelBuild").onclick = closeBuild;
+  $("#goEvents").onclick = collectInputs;
+  p.scrollIntoView({behavior:"smooth", block:"start"});
+}
+function closeBuild(){ BP().hidden = true; BP().innerHTML = ""; $("#buildBtn").hidden = false; S.draft = null; S.ctx = null; }
+const setOut = html => { const o = $("#buildOut"); if (o) o.innerHTML = html; };
+const pressed = sel => [...document.querySelectorAll(sel + " button")].find(b => b.getAttribute("aria-pressed") === "true");
+
+async function collectInputs(){
+  const inputs = { lastWash: $("#fWash").value, skin: pressed("#fSkin")?.textContent || "תקין", pimple: pressed("#fPim")?.textContent === "כן",
+    arrived: [...document.querySelectorAll("#fArr button[aria-pressed='true']")].map(b => b.dataset.p), note: $("#fNote").value.trim(), startNow: [] };
+  $("#goEvents").disabled = true;
+  S.ctx = { inputs, events: [] };
+  let from = midnight(new Date()), to = addDays(from, 10);
+  if (CLIENT_ID){
+    if (!gConnected()){ setOut(spinner("מתחברת ליומן Google…")); try { await gConnect(); renderCalBar(); } catch(e){ S.ctx.calErr = gErr(e); } }
+    if (gConnected()){
+      setOut(spinner("קוראת את היומן…"));
+      try { S.ctx.events = (await gEvents(from, to)).map(e => ({ ...e, kinds: E.classify(e) })); S.ctx.fromCal = true; }
+      catch(e){ S.ctx.calErr = gErr(e); }
+    }
+  } else S.ctx.calErr = "חיבור היומן עוד לא הוגדר באפליקציה, אז אפשר להוסיף אירועים ידנית.";
+  showEvents();
+}
+function evTime(e){
+  const d = x => `${x.getDate()}.${x.getMonth()+1}`, t = x => `${String(x.getHours()).padStart(2,"0")}:${String(x.getMinutes()).padStart(2,"0")}`;
+  if (e.allDay) return `${DAYS[e.start.getDay()]} ${d(e.start)} · כל היום`;
+  return `${DAYS[e.start.getDay()]} ${d(e.start)} · ${t(e.start)}–${(E.diffDays(e.end, e.start) ? d(e.end) + " " : "") + t(e.end)}`;
+}
+function showEvents(){
+  const ev = S.ctx.events;
+  const rows = ev.map((e,i) => `<div class="evrow"><div class="t"><div><b>${esc(e.title)}</b><div class="muted" style="font-size:.88rem">${esc(evTime(e))}</div></div>${e.manual ? `<button type="button" class="linkbtn danger" data-del="${i}">הסרה</button>` : ""}</div>
+    <div class="kinds" role="group" aria-label="סיווג האירוע">${KIND_ORDER.map(k => `<button type="button" data-i="${i}" data-k="${k}" aria-pressed="${(e.kinds||[]).includes(k)}">${esc(KIND_LABELS[k])}</button>`).join("")}</div></div>`).join("");
+  const today = todayISO();
+  setOut(`<div style="display:flex;flex-direction:column;gap:12px;margin-top:6px">
+    ${S.ctx.calErr ? `<p class="notice">${esc(S.ctx.calErr)}</p>` : (S.ctx.fromCal ? `<p class="okbox">נקראו ${ev.length} אירועים מהיומן</p>` : "")}
+    <h3>האירועים ומה שזיהיתי</h3>
+    <p class="muted" style="margin:0;font-size:.92rem">אירוע בלי סימון לא משנה את השגרה. אפשר ללחוץ כדי לתקן את הסיווג.</p>
+    ${rows || `<p class="muted">אין אירועים. אפשר להוסיף ידנית, או להמשיך לשגרה רגילה.</p>`}
+    <details><summary class="linkbtn">＋ הוספת אירוע ידנית</summary><div class="form" style="margin-top:8px">
+      <div class="field"><label for="mTitle">שם האירוע</label><input type="text" id="mTitle" placeholder="למשל: חתונה של דנה"></div>
+      <div class="two"><div class="field"><label for="mDate">תאריך</label><input type="date" id="mDate" value="${today}" min="${today}"></div>
+        <div class="field"><label for="mEndDate">תאריך סיום (אם שונה)</label><input type="date" id="mEndDate"></div></div>
+      <div class="two"><div class="field"><label for="mStart">שעת התחלה</label><input type="time" id="mStart"></div><div class="field"><label for="mEnd">שעת סיום</label><input type="time" id="mEnd"></div></div>
+      <span class="hint">בלי שעות: האירוע נחשב לכל היום.</span>
+      <div><button type="button" class="btn small" id="mAdd">הוספה</button></div></div></details>
+    <div class="row"><button class="btn" id="goBuild" type="button">בניית השגרה</button><button class="btn ghost" id="backForm" type="button">חזרה</button></div></div>`);
+  document.querySelectorAll(".kinds button").forEach(b => b.onclick = () => {
+    const e = ev[Number(b.dataset.i)], k = b.dataset.k, s = new Set(e.kinds || []);
+    s.has(k) ? s.delete(k) : s.add(k); e.kinds = KIND_ORDER.filter(x => s.has(x)); b.setAttribute("aria-pressed", s.has(k));
+  });
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { ev.splice(Number(b.dataset.del), 1); showEvents(); });
+  $("#mAdd").onclick = () => {
+    const title = $("#mTitle").value.trim(), d = $("#mDate").value; if (!title || !d){ $("#mTitle").focus(); return; }
+    const ed = $("#mEndDate").value || d, st = $("#mStart").value, en = $("#mEnd").value;
+    let e;
+    if (st && en){ const [sh,sm] = st.split(":").map(Number), [eh,em] = en.split(":").map(Number), a = parseISO(d), b = parseISO(ed);
+      e = { title, start:new Date(a.getFullYear(),a.getMonth(),a.getDate(),sh,sm), end:new Date(b.getFullYear(),b.getMonth(),b.getDate(),eh,em), allDay:false, manual:true };
+      if (e.end <= e.start) e.end = new Date(e.end.getTime() + 864e5);
+    } else e = { title, start:parseISO(d), end:addDays(parseISO(ed), 1), allDay:true, manual:true };
+    e.kinds = E.classify(e); ev.push(e); ev.sort((a,b) => a.start - b.start); showEvents();
+  };
+  $("#backForm").onclick = () => { const o = $("#buildOut"); closeBuild(); openBuild(); };
+  $("#goBuild").onclick = runBuild;
+}
+function runBuild(){
+  const ctx = S.ctx;
+  setOut(spinner("בונה את השגרה…"));
+  setTimeout(() => {
+    try {
+      const startNow = S.startNow.slice();
+      S.draft = E.buildPlan({ today:new Date(), now:new Date(), events:ctx.events, inputs:{ ...ctx.inputs, startNow }, products:products(), tracking:effectiveTracking() });
+      showDraft();
+    } catch(err){ console.error(err); setOut(`<p class="notice">הבנייה נכשלה. נסי שוב.</p>`); }
+  }, 30);
+}
+function showDraft(){
+  const r = S.draft, s = r.summary, p = r.plan;
+  const li = a => (a||[]).map(x => `<li>${esc(typeof x === "string" ? x : `${x.text} — ${x.category}`)}</li>`).join("");
+  const mini = p.days.map(d => `<li><b>${esc(d.day)} ${esc(d.date)}</b> · <span class="pill ${typeClass(d.pm_type)}">${esc(d.pm_type)}</span>${d.wash?" · 🚿 חפיפה":""}</li>`).join("");
+  const alerts = s.alerts.map(a => `<li>${esc(a.text)}${a.startId && !a.blocked ? `<label class="chk" style="margin-top:6px"><input type="checkbox" data-start="${esc(a.startId)}" ${S.startNow.includes(a.startId)?"checked":""}> להתחיל השבוע, ולכלול בשגרה</label>` : ""}</li>`).join("");
+  setOut(`<div style="display:flex;flex-direction:column;gap:12px;margin-top:6px">
+    <h3>מה זיהיתי ביומן</h3><ul class="plain">${li(s.events) || "<li>אין אירועים שמשנים את השגרה</li>"}</ul>
+    <h3>מה משתנה</h3><ul class="plain">${li(s.changes) || "<li>שגרה רגילה</li>"}</ul>
+    ${s.alerts.length ? `<h3>🔔 התקדמות והערות</h3><ul class="plain">${alerts}</ul>` : ""}
+    <h3>השבוע בקצרה</h3><ul class="plain">${mini}</ul>
+    <div class="row"><button class="btn" type="button" id="saveDraft">לאשר ולשמור</button><button class="btn ghost" type="button" id="backEv">חזרה לאירועים</button></div></div>`);
+  document.querySelectorAll("[data-start]").forEach(c => c.onchange = () => { const id = c.dataset.start; S.startNow = c.checked ? [...new Set([...S.startNow, id])] : S.startNow.filter(x => x !== id); runBuild(); });
+  $("#saveDraft").onclick = saveDraft; $("#backEv").onclick = showEvents;
+}
+function patchProduct(id, patch){
+  const base = DATA.products.find(p => p.id === id);
+  if (base) P.patches[id] = { ...(P.patches[id]||{}), ...patch };
+  else { const a = P.added.find(p => p.id === id); if (a) Object.assign(a, patch); }
+}
+function saveDraft(){
+  const r = S.draft, plan = r.plan, inp = S.ctx.inputs, today = todayISO();
+  const prev = P.current && P.current.plan;
+  const t = P.tracking;
+  if (prev){
+    P.history = P.history.filter(h => h.id !== prev.week_start); P.history.push({ id: prev.week_start, plan: prev });
+    const set = new Set(t.washes || []); prev.days.forEach(d => { if (d.wash && d.iso < today) set.add(d.iso); }); t.washes = [...set];
+    if (!(t.skin_log || []).some(x => x.week_start === prev.week_start)) (t.skin_log = t.skin_log || []).push({ week_start: prev.week_start, reaction: inp.skin, notes: inp.pimple ? "פצעון" : "" });
+  }
+  P.current = { plan, summary: r.summary, savedAt: new Date().toISOString() };
+  const ws = new Set(t.washes || []); if (inp.lastWash) ws.add(inp.lastWash); t.washes = [...ws].sort();
+  t.skin_log = (t.skin_log || []).slice(-20);
+  t.weeks = (t.weeks || []).filter(w => w.week_start !== plan.week_start).concat([{ week_start: plan.week_start, planned_washes: plan.days.filter(d=>d.wash).map(d=>d.iso) }]).slice(-12);
+  t.hairEnds = r.hairEnds || t.hairEnds;
+  t.starts = t.starts || {};
+  inp.arrived.forEach(id => patchProduct(id, { status:"בבית" }));
+  S.startNow.forEach(id => { patchProduct(id, { status:"בשימוש" }); t.starts[id] = today; if (id === "p15") patchProduct("p04", { status:"נגמר" }); });
+  save(); S.sel = null; S.wi = null; closeBuild(); renderWeek(); renderProducts(); renderNext(); route();
+}
+$("#buildBtn").addEventListener("click", openBuild);
+
+/* ---------- תכשירים ---------- */
+function renderProducts(){
+  const chips = ["הכל","פנים","שיער","מחכים"];
+  $("#prodChips").innerHTML = chips.map(c => `<button type="button" aria-pressed="${c===S.prodFilter}">${c}</button>`).join("");
+  $("#prodChips").querySelectorAll("button").forEach(b => b.onclick = () => { S.prodFilter = b.textContent; renderProducts(); });
+  let list = products();
+  if (S.prodFilter === "פנים") list = list.filter(p => p.section === "פנים" && p.status !== "בדרך");
+  if (S.prodFilter === "שיער") list = list.filter(p => p.section === "שיער");
+  if (S.prodFilter === "מחכים") list = list.filter(p => p.status === "בדרך" || p.status === "בבית");
+  if (!list.length){ $("#prodList").innerHTML = `<div class="card empty">אין תכשירים להצגה.</div>`; return; }
+  let html = "", g = null;
+  for (const p of list){
+    if (p.group !== g){ g = p.group; html += `<div class="grp">${esc(g)}</div>`; }
+    const st = p.status === "בשימוש" ? "sage" : p.status === "בדרך" ? "warn" : p.status === "בבית" ? "" : "line";
+    const src = p.imgData ? p.imgData : (p.img ? "img/" + encodeURIComponent(p.img) : "");
+    const img = src ? `<img class="ph" src="${esc(src)}" alt="" loading="lazy">` : `<div class="ph ini" aria-hidden="true">${esc((p.short||p.name||"?").trim().charAt(0))}</div>`;
+    const kv = [["למה",p.why],["רכיב מרכזי",p.active],["מתי",p.when],["משתלב עם",p.ok],["להיזהר",p.avoid],["הבא בתור",p.next]].filter(([,v]) => v && v !== "–");
+    html += `<article class="card prod">${img}<div class="nm"><div class="row" style="gap:6px"><h3>${esc(p.short||p.name)}</h3><span class="pill ${st}">${esc(p.status)}</span></div>
+      <div class="brand">${esc([p.brand && p.brand!=="–" ? p.brand : "", p.name !== p.short ? p.name : ""].filter(Boolean).join(" · "))}</div><div style="font-size:.93rem">${esc(p.when||"")}</div></div>
+      <details><summary>כל ההסבר</summary><dl class="kv">${kv.map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+      <button type="button" class="linkbtn" data-edit="${esc(p.id)}" style="margin-top:8px">✏️ עריכת התכשיר</button></details></article>`;
+  }
+  $("#prodList").innerHTML = html;
+  $("#prodList").querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openProdForm(products().find(p => p.id === b.dataset.edit)));
+}
+const STATUSES = ["בשימוש","בבית","בדרך","לא חובה","נגמר"];
+function openProdForm(p){
+  S.editProd = p || null; S.delArm = false;
+  const f = $("#prodForm"); f.hidden = false; $("#addProdBtn").hidden = true;
+  const v = k => esc(p?.[k] ?? "");
+  const groups = [...new Set(products().map(x => x.group).filter(Boolean))];
+  const inp = (id, label, k, ph="") => `<div class="field"><label for="${id}">${label}</label><input type="text" id="${id}" value="${v(k)}" placeholder="${esc(ph)}"></div>`;
+  const ta = (id, label, k, ph="") => `<div class="field"><label for="${id}">${label}</label><textarea id="${id}" rows="2" placeholder="${esc(ph)}">${v(k)}</textarea></div>`;
+  f.innerHTML = `<h2>${p ? "עריכת תכשיר" : "תכשיר חדש"}</h2>
+    <div class="two">${inp("pfShort","שם קצר *","short","למשל: סרום היאלורוני")}${inp("pfBrand","חברה","brand","למשל: The Ordinary")}</div>
+    ${inp("pfName","שם המוצר המלא","name")}
+    <div class="two"><div class="field"><label for="pfSec">פנים או שיער</label><select id="pfSec">${["פנים","שיער"].map(s => `<option ${s===(p?.section||"פנים")?"selected":""}>${s}</option>`).join("")}</select></div>
+      <div class="field"><label for="pfStat">סטטוס</label><select id="pfStat">${STATUSES.map(s => `<option ${s===(p?.status||"בבית")?"selected":""}>${s}</option>`).join("")}</select></div></div>
+    <div class="field"><label for="pfGroup">קבוצה</label><input type="text" id="pfGroup" list="pfGroups" value="${v("group")}" placeholder="למשל: סרומים – לחות וכתמים"><datalist id="pfGroups">${groups.map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>
+    ${inp("pfActive","רכיב מרכזי","active")}${ta("pfWhy","למה הוא עוזר","why")}${ta("pfWhen","מתי משתמשים","when","למשל: 🌙 ערב, אחרי הסבון")}${ta("pfOk","משתלב עם","ok")}${ta("pfAvoid","ממה להיזהר","avoid")}
+    <div class="field"><label for="pfImg">תמונה (לא חובה)</label><input type="file" id="pfImg" accept="image/*"></div>
+    <p class="hint" style="margin:0">תכשיר בסטטוס "בשימוש" או "בבית" נכנס לשיקול בבניית השגרה הבאה.</p>
+    <div class="row"><button class="btn" type="button" id="pfSave">שמירה</button><button class="btn ghost" type="button" id="pfCancel">ביטול</button>${p ? `<button class="linkbtn danger" type="button" id="pfDel">מחיקה</button>` : ""}</div><div id="pfMsg"></div>`;
+  $("#pfCancel").onclick = closeProdForm; $("#pfSave").onclick = saveProd;
+  const del = $("#pfDel");
+  if (del) del.onclick = () => {
+    if (!S.delArm){ S.delArm = true; del.textContent = "ללחוץ שוב כדי למחוק"; return; }
+    if (DATA.products.some(x => x.id === p.id)) P.removed.push(p.id); else P.added = P.added.filter(x => x.id !== p.id);
+    save(); closeProdForm(); renderProducts(); renderNext();
+  };
+  f.scrollIntoView({behavior:"smooth", block:"start"}); $("#pfShort").focus();
+}
+function closeProdForm(){ $("#prodForm").hidden = true; $("#prodForm").innerHTML = ""; $("#addProdBtn").hidden = false; S.editProd = null; }
+function shrink(file){ return new Promise(res => { const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 200; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,200,200); const s = Math.min(200/im.width, 200/im.height); x.drawImage(im, (200-im.width*s)/2, (200-im.height*s)/2, im.width*s, im.height*s); res(c.toDataURL("image/jpeg", .8)); }; im.onerror = () => res(null); im.src = fr.result; }; fr.onerror = () => res(null); fr.readAsDataURL(file); }); }
+async function saveProd(){
+  const short = $("#pfShort").value.trim();
+  if (!short){ $("#pfMsg").innerHTML = `<p class="notice">צריך לפחות שם קצר.</p>`; return; }
+  const btn = $("#pfSave"); btn.disabled = true; btn.textContent = "שומרת…";
+  const p = S.editProd;
+  const data = { short, brand:$("#pfBrand").value.trim(), name:$("#pfName").value.trim() || short, section:$("#pfSec").value, status:$("#pfStat").value,
+    group:$("#pfGroup").value.trim() || "תכשירים שהוספתי", active:$("#pfActive").value.trim(), why:$("#pfWhy").value.trim(), when:$("#pfWhen").value.trim(), ok:$("#pfOk").value.trim(), avoid:$("#pfAvoid").value.trim() };
+  const file = $("#pfImg").files && $("#pfImg").files[0];
+  if (file){ const d = await shrink(file); if (d) data.imgData = d; }
+  if (p){ patchProduct(p.id, data); }
+  else {
+    const same = products().filter(x => x.group === data.group);
+    const base = same.length ? Math.max(...same.map(x => Number(x.order)||0)) : Math.max(0, ...products().map(x => Number(x.order)||0));
+    P.added.push({ id:"u" + Date.now(), order: base + 0.01 + Math.random()/1000, next:"–", img:"", ...data });
+  }
+  save(); closeProdForm(); renderProducts(); renderNext(); route();
+}
+$("#addProdBtn").addEventListener("click", () => openProdForm(null));
+
+/* ---------- מה בהמשך ---------- */
+function renderNext(){
+  const el = $("#nextList"), R = roadmapView();
+  el.innerHTML = R.map(r => {
+    const st = r.status === "בשימוש" ? "sage" : r.status === "בדרך" ? "warn" : r.status === "רעיון" ? "line" : "";
+    const dot = r.status === "בשימוש" ? "on" : r.status === "בבית" ? "home" : "";
+    const act = r.product && r.status === "בדרך" ? `<button class="btn small ghost" type="button" data-p="${esc(r.product)}" data-to="בבית">📦 הגיע</button>`
+      : r.product && r.status === "בבית" ? `<button class="btn small ghost" type="button" data-p="${esc(r.product)}" data-to="בשימוש">✅ התחלתי להשתמש</button>` : "";
+    return `<div class="card"><span class="dot ${dot}" aria-hidden="true"></span><div class="row" style="justify-content:space-between"><h3>${esc(r.title)}</h3><span class="pill ${st}">${esc(r.status)}</span></div>
+      <div class="muted" style="font-size:.85rem;margin-bottom:6px">${esc(r.track||"")}</div>
+      <div class="meta"><div><b>מתי:</b> ${esc(r.when)}</div><div><b>איך:</b> ${esc(r.how)}</div>${r.why?`<div class="muted">${esc(r.why)}</div>`:""}</div>${act ? `<div class="row" style="margin-top:10px">${act}</div>` : ""}</div>`;
+  }).join("");
+  el.querySelectorAll("button[data-p]").forEach(b => b.onclick = () => {
+    const id = b.dataset.p, to = b.dataset.to;
+    patchProduct(id, { status: to });
+    if (to === "בשימוש"){ P.tracking.starts = P.tracking.starts || {}; P.tracking.starts[id] = todayISO(); if (id === "p15") patchProduct("p04", { status:"נגמר" }); }
+    save(); renderNext(); renderProducts(); route();
+  });
+}
+
+/* ---------- טיפים וגיבוי ---------- */
+function renderTips(){
+  const T = DATA.tips, cats = ["הכל", ...new Set(T.map(t => t.cat))];
+  $("#tipChips").innerHTML = cats.map(c => `<button type="button" aria-pressed="${c===S.tipFilter}">${esc(c)}</button>`).join("");
+  $("#tipChips").querySelectorAll("button").forEach(b => b.onclick = () => { S.tipFilter = b.textContent; renderTips(); });
+  const list = T.filter(t => S.tipFilter === "הכל" || t.cat === S.tipFilter);
+  let html = "", c = null;
+  for (const t of list){
+    if (S.tipFilter === "הכל" && t.cat !== c){ c = t.cat; html += `<div class="grp">${esc(c)}</div>`; }
+    const src = t.source === "גל בשן" ? "sage" : t.source.includes("AAD") ? "line" : "";
+    const link = /^https:\/\//.test(t.url||"") ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">למקור ↗</a>` : "";
+    html += `<article class="card tip"><div class="row" style="justify-content:space-between"><span class="pill ${src}">${esc(t.source)}</span>${link}</div><div>${esc(t.text)}</div>${t.mine?`<div class="mine"><b>אצלך:</b> ${esc(t.mine)}</div>`:""}</article>`;
+  }
+  $("#tipList").innerHTML = html;
+}
+$("#expBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(P)], { type:"application/json" }), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `beauty-backup-${todayISO()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("#impFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const s = JSON.parse(await f.text()); if (!s || !s.tracking || !Array.isArray(s.history)) throw 0; P = s; save(); S.wi = null; S.sel = null; renderAll(); $("#backupMsg").innerHTML = `<p class="okbox">הגיבוי נטען.</p>`; }
+  catch { $("#backupMsg").innerHTML = `<p class="notice">הקובץ לא נראה כמו גיבוי של האפליקציה.</p>`; }
+  e.target.value = "";
+};
+let resetArm = false;
+$("#resetBtn").onclick = e => {
+  if (!resetArm){ resetArm = true; e.target.textContent = "ללחוץ שוב כדי למחוק הכל"; setTimeout(() => { resetArm = false; e.target.textContent = "איפוס הכל"; }, 4000); return; }
+  P = freshState(); save(); S.wi = null; S.sel = null; renderAll(); resetArm = false; e.target.textContent = "איפוס הכל";
+};
+
+function renderAll(){ renderCalBar(); renderWeek(); renderProducts(); renderNext(); renderTips(); route(); }
+renderAll();
+if (memOnly) $("#weekNotice").insertAdjacentHTML("afterbegin", `<p class="notice">הדפדפן לא מאפשר שמירה (מצב גלישה פרטית?). השינויים יאבדו בסגירה.</p>`);
+})();
+</script>
+</body>
+</html>
