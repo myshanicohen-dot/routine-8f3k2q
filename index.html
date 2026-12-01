@@ -128,6 +128,7 @@ nav.tabs a[aria-current="page"]{color:var(--accent)}
 .wnav .wt b{display:block;font-family:var(--display);font-weight:400;font-size:1.05rem}
 .wnav .wt span{font-size:.82rem;color:var(--muted)}
 .navb{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--accent);border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap;min-height:38px}
+.dayt.empty{opacity:.55}
 .navb:disabled{color:var(--muted);opacity:.45;cursor:default}
 .form{display:flex;flex-direction:column;gap:12px}
 .form .hint{font-size:.82rem;color:var(--muted)}
@@ -225,7 +226,7 @@ function products(){
   const base = DATA.products.filter(p => !P.removed.includes(p.id)).map(p => ({ ...p, ...(P.patches[p.id] || {}) }));
   return base.concat(P.added).sort((a,b) => (a.order||0) - (b.order||0));
 }
-const S = { wi:null, sel:null, editing:false, prodFilter:"הכל", tipFilter:"הכל", draft:null, ctx:null, editProd:null, delArm:false, startNow:[] };
+const S = { wk:null, ov:{}, sel:null, editing:false, prodFilter:"הכל", tipFilter:"הכל", draft:null, ctx:null, editProd:null, delArm:false, startNow:[] };
 const roadmapView = () => DATA.roadmap.map(r => {
   const p = r.product ? products().find(x => x.id === r.product) : null;
   const st = p ? (p.status === "בשימוש" ? "בשימוש" : p.status === "בבית" ? "בבית" : p.status === "נגמר" ? "בשימוש" : "בדרך") : r.status;
@@ -303,78 +304,71 @@ function renderCalBar(){
   if (b) b.onclick = async () => { b.disabled = true; try { await gConnect(); } catch(e){ el.insertAdjacentHTML("beforeend", `<p class="notice">${esc(gErr(e))}</p>`); b.disabled = false; return; } renderCalBar(); };
 }
 
-/* ---------- תצוגת שבוע ---------- */
-function weeks(){
-  const cur = P.current && P.current.plan && P.current.plan.days && P.current.plan.days.length ? P.current.plan : null;
-  const list = P.history.filter(h => h.plan && h.plan.days && h.plan.days.length && (!cur || h.id !== cur.week_start)).map(h => ({ ref:h.id, plan:h.plan, id:h.id }));
-  if (cur) list.push({ ref:"current", plan:cur, id:cur.week_start, current:true });
-  return list.sort((a,b) => (a.current?1:0)-(b.current?1:0) || String(a.id).localeCompare(String(b.id)));
+/* ---------- תצוגת שבוע (תמיד ראשון–שבת, גם אם כבר עבר) ---------- */
+function allPlans(){
+  const out = P.history.filter(h => h.plan && h.plan.days && h.plan.days.length).sort((a,b) => String(a.id).localeCompare(String(b.id))).map(h => h.plan);
+  const cur = P.current && P.current.plan;
+  if (cur && cur.days && cur.days.length && !out.includes(cur)) out.push(cur);
+  return out;
 }
-const MAX_BACK = 12, MAX_AHEAD = 8;
-/* שבוע בלי שגרה שמורה: אפשר לדפדף אליו, ואם הוא השבוע שאחרי האחרון אפשר לבנות אותו */
-function renderEmptyWeek(W, body, note){
-  const i = S.wi, n = W.length;
-  const start = i < 0 ? addDays(parseISO(W[0].id), 7*i) : addDays(parseISO(W[n-1].plan.days[W[n-1].plan.days.length-1].iso), 1 + 7*(i-n));
-  const end = addDays(start, 6), range = `${dm(start)}–${dm(end)}`;
-  const future = i >= n, canBuild = i === n;
-  note.innerHTML = "";
-  const wnav = `<div class="wnav"><button type="button" class="navb" id="wPrev" ${i<=-MAX_BACK?"disabled":""}>→ שבוע קודם</button>
-    <div class="wt"><b>${esc(range)}</b><span>${future ? "שבוע עתידי" : "שבוע קודם"}</span></div>
-    <button type="button" class="navb" id="wNext">שבוע הבא ←</button></div>`;
-  const msg = future ? (canBuild ? "עוד לא נבנתה שגרה לשבוע הזה." : "כדי לבנות את השבוע הזה צריך קודם לבנות את השבועות שלפניו.") : "אין שגרה שמורה לשבוע הזה.";
-  body.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px">${wnav}<p class="muted" style="margin:0;text-align:center">${msg}</p>
-    ${canBuild ? `<div style="text-align:center"><button type="button" class="btn" id="buildThis">✨ בניית שגרה לשבוע הזה</button></div>` : ""}
-    <div style="text-align:center"><button type="button" class="linkbtn" id="backToSaved">חזרה לשבוע השמור</button></div></div>`;
-  const go = k => { S.wi = k; S.sel = null; renderWeek(); };
-  $("#wPrev").onclick = () => go(i - 1); $("#wNext").onclick = () => go(i + 1);
-  $("#backToSaved").onclick = () => go(n - 1);
-  const bt = $("#buildThis"); if (bt) bt.onclick = () => { const t = midnight(new Date()); openBuild(start > t ? start : t); };
-}
+function dayMap(){ const m = {}; allPlans().forEach(pl => pl.days.forEach(d => { m[d.iso] = { d, plan: pl }; })); return m; }
+const sundayOf = date => { const x = midnight(date); return addDays(x, -x.getDay()); };
+const MAX_BACK = 26, MAX_AHEAD = 12;
 function typeClass(t=""){
   if (t.includes("שמן")) return "tt-oil"; if (t.includes("מסכה")) return "tt-mask"; if (t.includes("מינימום")) return "tt-min";
   if (t.includes("החלמה")) return "tt-heal"; if (t.includes("לחות")) return "tt-hyd"; return "tt-reg";
 }
 function renderWeek(){
   const body = $("#weekBody"), note = $("#weekNotice");
-  const W = weeks();
-  if (!W.length){ note.innerHTML = ""; body.innerHTML = `<div class="card empty">עוד אין שגרה שמורה. לחצי על "בניית שגרה לשבוע הקרוב" כדי ליצור את הראשונה.</div>`; return; }
-  if (S.wi == null || S.wi >= W.length + MAX_AHEAD){
-    const t = todayISO(); let k = W.findIndex(w => w.plan.days.some(d => d.iso === t));
-    if (k < 0){ k = W.length - 1; for (let j = W.length - 1; j >= 0; j--){ if (W[j].plan.days[0].iso <= t){ k = j; break; } } }
-    S.wi = k;
-  }
-  if (S.wi < 0 || S.wi >= W.length){ renderEmptyWeek(W, body, note); return; }
-  const wk = W[S.wi], plan = wk.plan;
-  const isos = plan.days.map(d => d.iso);
-  const last = isos[isos.length-1];
-  const tdy = todayISO(), state = last < tdy ? "past" : isos[0] > tdy ? "future" : "now";
-  const isLastSaved = S.wi === W.length - 1;
-  note.innerHTML = state === "past" ? (isLastSaved ? `<div class="notice">השבוע הזה כבר הסתיים. זו השגרה האחרונה שבנית, עד שתבני חדשה.</div>` : `<div class="notice">את מסתכלת על שבוע קודם.</div>`) : "";
-  if (S.sel == null || S.sel >= plan.days.length){ const t = isos.indexOf(todayISO()); S.sel = t >= 0 ? t : 0; }
-  const range = `${plan.days[0].date}–${plan.days[plan.days.length-1].date}`;
-  const wnav = `<div class="wnav"><button type="button" class="navb" id="wPrev" ${S.wi<=-MAX_BACK?"disabled":""}>→ שבוע קודם</button>
+  const M = dayMap(); note.innerHTML = "";
+  if (!Object.keys(M).length){ body.innerHTML = `<div class="card empty">עוד אין שגרה שמורה. לחצי על "בניית שגרה לשבוע הקרוב" כדי ליצור את הראשונה.</div>`; return; }
+  const tdy = todayISO(), thisSun = sundayOf(new Date());
+  if (!S.wk) S.wk = iso(thisSun);
+  const sun = parseISO(S.wk);
+  const days = Array.from({length:7}, (_, i) => addDays(sun, i)), isos = days.map(iso);
+  const off = Math.round((sun - thisSun) / 864e5 / 7);
+  const state = isos[6] < tdy ? "past" : isos[0] > tdy ? "future" : "now";
+  if (S.sel == null || S.sel > 6){ let k = isos.indexOf(tdy); if (k < 0) k = isos.findIndex(x => M[x]); S.sel = k >= 0 ? k : 0; }
+  const range = `${dm(days[0])}–${dm(days[6])}`;
+  const wnav = `<div class="wnav"><button type="button" class="navb" id="wPrev" ${off<=-MAX_BACK?"disabled":""}>→ שבוע קודם</button>
     <div class="wt"><b>${esc(range)}</b><span>${state === "now" ? "השבוע הנוכחי" : state === "future" ? "שבוע עתידי" : "שבוע קודם"}</span></div>
-    <button type="button" class="navb" id="wNext" ${S.wi>=W.length+MAX_AHEAD-1?"disabled":""}>שבוע הבא ←</button></div>`;
-  const strip = plan.days.map((d,i) => `<button type="button" class="dayt${isos[i]===todayISO()?" today":""}" aria-pressed="${i===S.sel}" data-i="${i}" aria-label="${esc(d.day)} ${esc(d.date)}">
-      <span class="dn">${esc(String(d.day||"").slice(0,3))}</span><span class="dd">${esc(d.date)}</span><span class="sw ${typeClass(d.pm_type)}"></span><span class="ic">${d.wash?"🚿":""}${d.changed?"•":""}</span></button>`).join("");
-  const d = plan.days[S.sel];
+    <button type="button" class="navb" id="wNext" ${off>=MAX_AHEAD?"disabled":""}>שבוע הבא ←</button></div>`;
+  const strip = days.map((dt, i) => { const e = M[isos[i]], d = e && e.d;
+    return `<button type="button" class="dayt${isos[i]===tdy?" today":""}${d?"":" empty"}" aria-pressed="${i===S.sel}" data-i="${i}" aria-label="${esc(DAYS[dt.getDay()])} ${esc(dm(dt))}">
+      <span class="dn">${esc(DAYS[dt.getDay()].slice(0,3))}</span><span class="dd">${esc(dm(dt))}</span><span class="sw ${d ? typeClass(d.pm_type) : ""}"></span><span class="ic">${d ? (d.wash?"🚿":"") + (d.changed?"•":"") : "–"}</span></button>`; }).join("");
   const li = a => (a||[]).map(x => `<li>${esc(x)}</li>`).join("");
-  const reminders = (plan.reminders||[]).length ? `<div class="card"><h2>תזכורות לשבוע</h2><ul class="plain" style="margin-top:8px">${li(plan.reminders)}</ul></div>` : "";
-  const dayHtml = S.editing ? editDayHtml(d) : `<article class="card daycard">
-    <div class="dayhead"><div><h2>יום ${esc(d.day)} · ${esc(d.date)}${isos[S.sel]===todayISO()?" · היום":""}</h2><div class="events">${d.events && d.events!=="–" ? esc(d.events) : "אין אירועים מיוחדים"}</div></div>
+  const sel = M[isos[S.sel]], d = sel && sel.d;
+  const selDt = days[S.sel];
+  let dayHtml, reminders = "";
+  if (d){
+    reminders = (sel.plan.reminders||[]).length ? `<div class="card"><h2>תזכורות לשבוע</h2><ul class="plain" style="margin-top:8px">${li(sel.plan.reminders)}</ul></div>` : "";
+    dayHtml = S.editing ? editDayHtml(d) : `<article class="card daycard">
+    <div class="dayhead"><div><h2>יום ${esc(d.day)} · ${esc(d.date)}${isos[S.sel]===tdy?" · היום":""}</h2><div class="events">${d.events && d.events!=="–" ? esc(d.events) : "אין אירועים מיוחדים"}</div></div>
       <div class="row" style="gap:8px"><span class="pill ${typeClass(d.pm_type)}">${esc(d.pm_type||"ערב רגיל")}</span><button type="button" class="btn small ghost" id="editDay">✏️ עריכה</button></div></div>
     <div class="block am"><h3>☀️ בוקר</h3><ol class="steps">${li(d.am)}</ol><div class="hair">💇 ${esc(d.hair_am||"")}</div></div>
     ${d.wash ? `<div class="block wash"><h3>🚿 חפיפה</h3><ol class="steps">${li(d.wash_products)}</ol></div>` : ""}
     <div class="block pm"><h3>🌙 ערב · ${esc(d.pm_type||"")}</h3><ol class="steps">${li(d.pm)}</ol></div>
     ${(d.extras||[]).length ? `<div class="block extra"><h3>✨ תוספות להיום</h3><ul class="plain">${li(d.extras)}</ul></div>` : ""}
     ${d.why ? `<div class="block why">${d.edited ? "הערה" : "למה"}: ${esc(d.why)}</div>` : ""}</article>`;
+  } else {
+    dayHtml = `<div class="card empty">אין שגרה שמורה ליום ${esc(DAYS[selDt.getDay()])} ${esc(dm(selDt))}.</div>`;
+  }
+  // בניית שגרה מהיום הראשון שחסר (מהיום והלאה)
+  const t0 = midnight(new Date()), miss = days.find(x => x >= t0 && !M[iso(x)]);
+  let buildBox = "";
+  if (miss){
+    const ok = miss <= t0 || !!M[iso(addDays(miss, -1))];
+    buildBox = ok ? `<div class="card" style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><span class="muted">עוד אין שגרה מ${esc(DAYS[miss.getDay()])} ${esc(dm(miss))} עד שבת.</span><button type="button" class="btn small" id="buildThis">✨ בניית שגרה מ${esc(DAYS[miss.getDay()])} ${esc(dm(miss))}</button></div>`
+      : `<div class="card empty">כדי לבנות את השבוע הזה, צריך קודם לבנות את השבועות שלפניו.</div>`;
+  }
   body.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px">${wnav}<div class="strip" role="group" aria-label="ימי השבוע">${strip}</div>
-    <div class="legend"><span class="pill tt-reg">רגיל</span><span class="pill tt-oil">שמן</span><span class="pill tt-mask">מסכה</span><span class="pill tt-min">מינימום</span><span class="pill tt-heal">החלמה</span><span class="pill tt-hyd">לחות</span><span class="pill line">🚿 חפיפה</span></div></div>${dayHtml}${reminders}`;
+    <div class="legend"><span class="pill tt-reg">רגיל</span><span class="pill tt-oil">שמן</span><span class="pill tt-mask">מסכה</span><span class="pill tt-min">מינימום</span><span class="pill tt-heal">החלמה</span><span class="pill tt-hyd">לחות</span><span class="pill line">🚿 חפיפה</span></div></div>${dayHtml}${buildBox}${reminders}`;
   body.querySelectorAll(".dayt").forEach(b => b.addEventListener("click", () => { if (S.editing) return; S.sel = Number(b.dataset.i); renderWeek(); }));
-  const go = n => { if (S.editing) return; S.wi = n; S.sel = null; renderWeek(); };
-  $("#wPrev").onclick = () => go(S.wi - 1); $("#wNext").onclick = () => go(S.wi + 1);
+  const go = k => { if (S.editing) return; S.wk = iso(addDays(sun, 7 * k)); S.sel = null; renderWeek(); };
+  $("#wPrev").onclick = () => go(-1); $("#wNext").onclick = () => go(1);
+  const bt = $("#buildThis"); if (bt) bt.onclick = () => openBuild(miss);
   const eb = $("#editDay"); if (eb) eb.onclick = () => { S.editing = true; renderWeek(); $("#eAm") && $("#eAm").focus(); };
-  if (S.editing){ $("#eCancel").onclick = () => { S.editing = false; renderWeek(); }; $("#eSave").onclick = () => saveDay(wk); }
+  if (S.editing && d){ $("#eCancel").onclick = () => { S.editing = false; renderWeek(); }; $("#eSave").onclick = () => saveDay(d); }
 }
 const PM_TYPES = ["ערב רגיל","ערב שמן","ערב מסכה","ערב החלמה","שגרת מינימום","ערב לחות","ערכת יואב"];
 const lines = t => String(t||"").split("\n").map(s => s.trim()).filter(Boolean);
@@ -392,11 +386,9 @@ function editDayHtml(d){
     <div class="field"><label for="eWhy">הערה</label><input type="text" id="eWhy" value="${esc(d.why||"")}"></div>
     <div class="row"><button class="btn" type="button" id="eSave">שמירת השינויים</button><button class="btn ghost" type="button" id="eCancel">ביטול</button></div></article>`;
 }
-function saveDay(wk){
-  const plan = wk.plan, d = plan.days[S.sel];
+function saveDay(d){
   Object.assign(d, { events: $("#eEv").value.trim() || "–", am: lines($("#eAm").value), hair_am: $("#eHair").value.trim(), wash: $("#eWash").checked,
     wash_products: $("#eWash").checked ? lines($("#eWashP").value) : [], pm_type: $("#eType").value, pm: lines($("#ePm").value), extras: lines($("#eEx").value), why: $("#eWhy").value.trim(), edited:true });
-  if (wk.current) P.current.plan = plan; else { const h = P.history.find(x => x.id === wk.ref); if (h) h.plan = plan; }
   save(); S.editing = false; renderWeek();
 }
 
@@ -413,7 +405,7 @@ function effectiveTracking(upTo = todayISO()){
 function lastWashISO(upTo = todayISO()){ const w = effectiveTracking(upTo).washes.filter(x => x <= upTo); return w[w.length-1] || ""; }
 const spinner = t => `<div class="status"><span class="spin" aria-hidden="true"></span><span>${esc(t)}</span></div>`;
 function openBuild(start){
-  const p = BP(); p.hidden = false; $("#buildBtn").hidden = true; S.startNow = [];
+  const p = BP(); p.hidden = false; $("#buildBtn").hidden = true; S.startNow = []; S.ov = {};
   S.bs = start instanceof Date ? start : midnight(new Date());
   const bsISO = iso(S.bs);
   const arriving = roadmapView().filter(r => r.status === "בדרך" && r.product);
@@ -436,7 +428,7 @@ function openBuild(start){
   $("#goEvents").onclick = collectInputs;
   p.scrollIntoView({behavior:"smooth", block:"start"});
 }
-function closeBuild(){ BP().hidden = true; BP().innerHTML = ""; $("#buildBtn").hidden = false; S.draft = null; S.ctx = null; S.bs = null; }
+function closeBuild(){ BP().hidden = true; BP().innerHTML = ""; $("#buildBtn").hidden = false; S.draft = null; S.ctx = null; S.bs = null; S.ov = {}; }
 const setOut = html => { const o = $("#buildOut"); if (o) o.innerHTML = html; };
 const pressed = sel => [...document.querySelectorAll(sel + " button")].find(b => b.getAttribute("aria-pressed") === "true");
 
@@ -497,6 +489,8 @@ function showEvents(){
   $("#backForm").onclick = () => { const o = $("#buildOut"); closeBuild(); openBuild(); };
   $("#goBuild").onclick = runBuild;
 }
+/* התוכנית נבנית מיום ההתחלה עד שבת (ואם נשארו פחות משלושה ימים, עד השבת הבאה) */
+function daysToSat(start){ const n = 7 - start.getDay(); return n < 3 ? n + 7 : n; }
 function runBuild(){
   const ctx = S.ctx;
   setOut(spinner("בונה את השגרה…"));
@@ -504,7 +498,7 @@ function runBuild(){
     try {
       const startNow = S.startNow.slice();
       const bs = S.bs || midnight(new Date());
-      S.draft = E.buildPlan({ today:bs, now:bs > new Date() ? bs : new Date(), events:ctx.events, inputs:{ ...ctx.inputs, startNow }, products:products(), tracking:effectiveTracking(iso(bs)) });
+      S.draft = E.buildPlan({ today:bs, now:bs > new Date() ? bs : new Date(), events:ctx.events, days:daysToSat(bs), inputs:{ ...ctx.inputs, startNow, overrides:S.ov }, products:products().map(p => (ctx.inputs.arrived || []).includes(p.id) ? { ...p, status:"בבית" } : p), tracking:effectiveTracking(iso(bs)) });
       showDraft();
     } catch(err){ console.error(err); setOut(`<p class="notice">הבנייה נכשלה. נסי שוב.</p>`); }
   }, 30);
@@ -512,15 +506,25 @@ function runBuild(){
 function showDraft(){
   const r = S.draft, s = r.summary, p = r.plan;
   const li = a => (a||[]).map(x => `<li>${esc(typeof x === "string" ? x : `${x.text} — ${x.category}`)}</li>`).join("");
-  const mini = p.days.map(d => `<li><b>${esc(d.day)} ${esc(d.date)}</b> · <span class="pill ${typeClass(d.pm_type)}">${esc(d.pm_type)}</span>${d.wash?" · 🚿 חפיפה":""}</li>`).join("");
+  const TK = [["ערב רגיל","regular"],["ערב שמן","oil"],["ערב מסכה","mask"],["ערב החלמה","heal"],["שגרת מינימום","min"],["ערב לחות","hydration"]];
+  const mini = p.days.map(d => { const known = TK.some(([l]) => l === d.pm_type), manual = !!S.ov[d.iso];
+    return `<div class="evrow"><div class="t"><b>${esc(d.day)} ${esc(d.date)}${manual ? " ✎" : ""}</b>
+      <label class="chk" style="margin:0"><input type="checkbox" data-wash="${esc(d.iso)}" ${d.wash?"checked":""}> 🚿 חפיפה</label></div>
+      <select data-pm="${esc(d.iso)}" aria-label="סוג הערב ב${esc(d.day)} ${esc(d.date)}">${TK.map(([l]) => `<option ${l===d.pm_type?"selected":""}>${esc(l)}</option>`).join("")}${known ? "" : `<option selected>${esc(d.pm_type)}</option>`}</select></div>`; }).join("");
   const alerts = s.alerts.map(a => `<li>${esc(a.text)}${a.startId && !a.blocked ? `<label class="chk" style="margin-top:6px"><input type="checkbox" data-start="${esc(a.startId)}" ${S.startNow.includes(a.startId)?"checked":""}> להתחיל השבוע, ולכלול בשגרה</label>` : ""}</li>`).join("");
   setOut(`<div style="display:flex;flex-direction:column;gap:12px;margin-top:6px">
     <h3>מה זיהיתי ביומן</h3><ul class="plain">${li(s.events) || "<li>אין אירועים שמשנים את השגרה</li>"}</ul>
     <h3>מה משתנה</h3><ul class="plain">${li(s.changes) || "<li>שגרה רגילה</li>"}</ul>
     ${s.alerts.length ? `<h3>🔔 התקדמות והערות</h3><ul class="plain">${alerts}</ul>` : ""}
-    <h3>השבוע בקצרה</h3><ul class="plain">${mini}</ul>
+    <h3>השגרה בקצרה</h3>
+    <p class="muted" style="margin:0;font-size:.92rem">אפשר לשנות ידנית את ימי החפיפה וסוג הערב לפני האישור. שאר הימים יתעדכנו בהתאם.</p>
+    <div style="display:flex;flex-direction:column;gap:8px">${mini}</div>
+    ${Object.keys(S.ov).length ? `<div><button type="button" class="linkbtn" id="resetOv">איפוס השינויים הידניים</button></div>` : ""}
     <div class="row"><button class="btn" type="button" id="saveDraft">לאשר ולשמור</button><button class="btn ghost" type="button" id="backEv">חזרה לאירועים</button></div></div>`);
   document.querySelectorAll("[data-start]").forEach(c => c.onchange = () => { const id = c.dataset.start; S.startNow = c.checked ? [...new Set([...S.startNow, id])] : S.startNow.filter(x => x !== id); runBuild(); });
+  document.querySelectorAll("[data-wash]").forEach(c => c.onchange = () => { const k = c.dataset.wash; S.ov[k] = { ...(S.ov[k]||{}), wash: c.checked }; runBuild(); });
+  document.querySelectorAll("[data-pm]").forEach(s => s.onchange = () => { const k = s.dataset.pm, key = (TK.find(([l]) => l === s.value) || [])[1]; if (!key) return; S.ov[k] = { ...(S.ov[k]||{}), pm: key }; runBuild(); });
+  const ro = $("#resetOv"); if (ro) ro.onclick = () => { S.ov = {}; runBuild(); };
   $("#saveDraft").onclick = saveDraft; $("#backEv").onclick = showEvents;
 }
 function patchProduct(id, patch){
@@ -545,7 +549,7 @@ function saveDraft(){
   t.starts = t.starts || {};
   inp.arrived.forEach(id => patchProduct(id, { status:"בבית" }));
   S.startNow.forEach(id => { patchProduct(id, { status:"בשימוש" }); t.starts[id] = today; if (id === "p15") patchProduct("p04", { status:"נגמר" }); });
-  save(); S.sel = null; S.wi = null; closeBuild(); renderWeek(); renderProducts(); renderNext(); route();
+  save(); S.sel = null; S.wk = iso(sundayOf(parseISO(plan.week_start))); closeBuild(); renderWeek(); renderProducts(); renderNext(); route();
 }
 $("#buildBtn").addEventListener("click", () => openBuild());
 
@@ -663,14 +667,14 @@ $("#expBtn").onclick = () => {
 };
 $("#impFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const s = JSON.parse(await f.text()); if (!s || !s.tracking || !Array.isArray(s.history)) throw 0; P = withSeed(s); save(); S.wi = null; S.sel = null; renderAll(); $("#backupMsg").innerHTML = `<p class="okbox">הגיבוי נטען.</p>`; }
+  try { const s = JSON.parse(await f.text()); if (!s || !s.tracking || !Array.isArray(s.history)) throw 0; P = withSeed(s); save(); S.wk = null; S.sel = null; renderAll(); $("#backupMsg").innerHTML = `<p class="okbox">הגיבוי נטען.</p>`; }
   catch { $("#backupMsg").innerHTML = `<p class="notice">הקובץ לא נראה כמו גיבוי של האפליקציה.</p>`; }
   e.target.value = "";
 };
 let resetArm = false;
 $("#resetBtn").onclick = e => {
   if (!resetArm){ resetArm = true; e.target.textContent = "ללחוץ שוב כדי למחוק הכל"; setTimeout(() => { resetArm = false; e.target.textContent = "איפוס הכל"; }, 4000); return; }
-  P = withSeed(freshState()); save(); S.wi = null; S.sel = null; renderAll(); resetArm = false; e.target.textContent = "איפוס הכל";
+  P = withSeed(freshState()); save(); S.wk = null; S.sel = null; renderAll(); resetArm = false; e.target.textContent = "איפוס הכל";
 };
 
 function renderAll(){ renderCalBar(); renderWeek(); renderProducts(); renderNext(); renderTips(); route(); }
