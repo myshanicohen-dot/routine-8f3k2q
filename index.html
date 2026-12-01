@@ -201,6 +201,7 @@ nav.tabs a[aria-current="page"]{color:var(--accent)}
 
 <script src="config.js?v=3"></script>
 <script src="data.js"></script>
+<script src="history.js"></script>
 <script src="engine.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
@@ -215,7 +216,8 @@ const todayISO = () => iso(new Date());
 /* ---------- אחסון מקומי ---------- */
 const KEY = "beautyApp.v1";
 function freshState(){ return { current:null, history:[], tracking: JSON.parse(JSON.stringify(DATA.tracking)), patches:{}, added:[], removed:[] }; }
-function load(){ try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.tracking) return s; } catch {} return freshState(); }
+function withSeed(s){ s.history = s.history || []; (window.BEAUTY_SEED || []).forEach(h => { if (!s.history.some(x => x.id === h.id) && !(s.current && s.current.plan && s.current.plan.week_start === h.id)) s.history.push(JSON.parse(JSON.stringify(h))); }); return s; }
+function load(){ try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.tracking) return withSeed(s); } catch {} return withSeed(freshState()); }
 let P = load();
 let memOnly = false;
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { memOnly = true; } }
@@ -308,6 +310,26 @@ function weeks(){
   if (cur) list.push({ ref:"current", plan:cur, id:cur.week_start, current:true });
   return list.sort((a,b) => (a.current?1:0)-(b.current?1:0) || String(a.id).localeCompare(String(b.id)));
 }
+const MAX_BACK = 12, MAX_AHEAD = 8;
+/* שבוע בלי שגרה שמורה: אפשר לדפדף אליו, ואם הוא השבוע שאחרי האחרון אפשר לבנות אותו */
+function renderEmptyWeek(W, body, note){
+  const i = S.wi, n = W.length;
+  const start = i < 0 ? addDays(parseISO(W[0].id), 7*i) : addDays(parseISO(W[n-1].plan.days[W[n-1].plan.days.length-1].iso), 1 + 7*(i-n));
+  const end = addDays(start, 6), range = `${dm(start)}–${dm(end)}`;
+  const future = i >= n, canBuild = i === n;
+  note.innerHTML = "";
+  const wnav = `<div class="wnav"><button type="button" class="navb" id="wPrev" ${i<=-MAX_BACK?"disabled":""}>→ שבוע קודם</button>
+    <div class="wt"><b>${esc(range)}</b><span>${future ? "שבוע עתידי" : "שבוע קודם"}</span></div>
+    <button type="button" class="navb" id="wNext">שבוע הבא ←</button></div>`;
+  const msg = future ? (canBuild ? "עוד לא נבנתה שגרה לשבוע הזה." : "כדי לבנות את השבוע הזה צריך קודם לבנות את השבועות שלפניו.") : "אין שגרה שמורה לשבוע הזה.";
+  body.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px">${wnav}<p class="muted" style="margin:0;text-align:center">${msg}</p>
+    ${canBuild ? `<div style="text-align:center"><button type="button" class="btn" id="buildThis">✨ בניית שגרה לשבוע הזה</button></div>` : ""}
+    <div style="text-align:center"><button type="button" class="linkbtn" id="backToSaved">חזרה לשבוע השמור</button></div></div>`;
+  const go = k => { S.wi = k; S.sel = null; renderWeek(); };
+  $("#wPrev").onclick = () => go(i - 1); $("#wNext").onclick = () => go(i + 1);
+  $("#backToSaved").onclick = () => go(n - 1);
+  const bt = $("#buildThis"); if (bt) bt.onclick = () => { const t = midnight(new Date()); openBuild(start > t ? start : t); };
+}
 function typeClass(t=""){
   if (t.includes("שמן")) return "tt-oil"; if (t.includes("מסכה")) return "tt-mask"; if (t.includes("מינימום")) return "tt-min";
   if (t.includes("החלמה")) return "tt-heal"; if (t.includes("לחות")) return "tt-hyd"; return "tt-reg";
@@ -316,16 +338,23 @@ function renderWeek(){
   const body = $("#weekBody"), note = $("#weekNotice");
   const W = weeks();
   if (!W.length){ note.innerHTML = ""; body.innerHTML = `<div class="card empty">עוד אין שגרה שמורה. לחצי על "בניית שגרה לשבוע הקרוב" כדי ליצור את הראשונה.</div>`; return; }
-  if (S.wi == null || S.wi >= W.length) S.wi = W.length - 1;
+  if (S.wi == null || S.wi >= W.length + MAX_AHEAD){
+    const t = todayISO(); let k = W.findIndex(w => w.plan.days.some(d => d.iso === t));
+    if (k < 0){ k = W.length - 1; for (let j = W.length - 1; j >= 0; j--){ if (W[j].plan.days[0].iso <= t){ k = j; break; } } }
+    S.wi = k;
+  }
+  if (S.wi < 0 || S.wi >= W.length){ renderEmptyWeek(W, body, note); return; }
   const wk = W[S.wi], plan = wk.plan;
   const isos = plan.days.map(d => d.iso);
   const last = isos[isos.length-1];
-  note.innerHTML = !wk.current ? `<div class="notice">את מסתכלת על שבוע קודם.</div>` : (last && last < todayISO() ? `<div class="notice">השבוע הזה כבר הסתיים. זו השגרה האחרונה שבנית, עד שתבני חדשה.</div>` : "");
+  const tdy = todayISO(), state = last < tdy ? "past" : isos[0] > tdy ? "future" : "now";
+  const isLastSaved = S.wi === W.length - 1;
+  note.innerHTML = state === "past" ? (isLastSaved ? `<div class="notice">השבוע הזה כבר הסתיים. זו השגרה האחרונה שבנית, עד שתבני חדשה.</div>` : `<div class="notice">את מסתכלת על שבוע קודם.</div>`) : "";
   if (S.sel == null || S.sel >= plan.days.length){ const t = isos.indexOf(todayISO()); S.sel = t >= 0 ? t : 0; }
   const range = `${plan.days[0].date}–${plan.days[plan.days.length-1].date}`;
-  const wnav = `<div class="wnav"><button type="button" class="navb" id="wPrev" ${S.wi<=0?"disabled":""}>→ שבוע קודם</button>
-    <div class="wt"><b>${esc(range)}</b><span>${wk.current ? "השבוע השמור" : "שבוע קודם"}</span></div>
-    <button type="button" class="navb" id="wNext" ${S.wi>=W.length-1?"disabled":""}>שבוע הבא ←</button></div>`;
+  const wnav = `<div class="wnav"><button type="button" class="navb" id="wPrev" ${S.wi<=-MAX_BACK?"disabled":""}>→ שבוע קודם</button>
+    <div class="wt"><b>${esc(range)}</b><span>${state === "now" ? "השבוע הנוכחי" : state === "future" ? "שבוע עתידי" : "שבוע קודם"}</span></div>
+    <button type="button" class="navb" id="wNext" ${S.wi>=W.length+MAX_AHEAD-1?"disabled":""}>שבוע הבא ←</button></div>`;
   const strip = plan.days.map((d,i) => `<button type="button" class="dayt${isos[i]===todayISO()?" today":""}" aria-pressed="${i===S.sel}" data-i="${i}" aria-label="${esc(d.day)} ${esc(d.date)}">
       <span class="dn">${esc(String(d.day||"").slice(0,3))}</span><span class="dd">${esc(d.date)}</span><span class="sw ${typeClass(d.pm_type)}"></span><span class="ic">${d.wash?"🚿":""}${d.changed?"•":""}</span></button>`).join("");
   const d = plan.days[S.sel];
@@ -373,23 +402,25 @@ function saveDay(wk){
 
 /* ---------- בניית שגרה ---------- */
 const BP = () => $("#buildPanel");
-function effectiveTracking(){
+function effectiveTracking(upTo = todayISO()){
   const t = JSON.parse(JSON.stringify(P.tracking));
   const set = new Set(t.washes || []);
   const prev = P.current && P.current.plan;
-  if (prev) prev.days.forEach(d => { if (d.wash && d.iso < todayISO()) set.add(d.iso); });
+  if (prev) prev.days.forEach(d => { if (d.wash && d.iso < upTo) set.add(d.iso); });
   t.washes = [...set].sort();
   return t;
 }
-function lastWashISO(){ const w = effectiveTracking().washes.filter(x => x <= todayISO()); return w[w.length-1] || ""; }
+function lastWashISO(upTo = todayISO()){ const w = effectiveTracking(upTo).washes.filter(x => x <= upTo); return w[w.length-1] || ""; }
 const spinner = t => `<div class="status"><span class="spin" aria-hidden="true"></span><span>${esc(t)}</span></div>`;
-function openBuild(){
+function openBuild(start){
   const p = BP(); p.hidden = false; $("#buildBtn").hidden = true; S.startNow = [];
+  S.bs = start instanceof Date ? start : midnight(new Date());
+  const bsISO = iso(S.bs);
   const arriving = roadmapView().filter(r => r.status === "בדרך" && r.product);
-  const now = new Date();
+  const now = S.bs;
   p.innerHTML = `<h2>שגרה חדשה מ${esc(DAYS[now.getDay()])} ${esc(dm(now))}</h2>
     <p class="muted" style="margin:0">כמה פרטים, אחר כך אקרא את היומן ל-10 הימים הקרובים ואבנה את השבוע לפי הכללים שלך.</p>
-    <div class="field"><label for="fWash">מתי חפפת לאחרונה?</label><input type="date" id="fWash" value="${esc(lastWashISO())}" max="${todayISO()}"></div>
+    <div class="field"><label for="fWash">מתי חפפת לאחרונה?</label><input type="date" id="fWash" value="${esc(lastWashISO(bsISO))}" max="${bsISO}"></div>
     <div class="field"><span class="lbl" id="lSkin">איך העור הגיב בשבוע שעבר?</span><div class="seg" role="group" aria-labelledby="lSkin" id="fSkin">${["תקין","קצת גירוי","גירוי משמעותי"].map((x,i)=>`<button type="button" aria-pressed="${i===0}">${x}</button>`).join("")}</div></div>
     <div class="field"><span class="lbl" id="lPim">יש פצעון כרגע?</span><div class="seg" role="group" aria-labelledby="lPim" id="fPim"><button type="button" aria-pressed="false">כן</button><button type="button" aria-pressed="true">לא</button></div></div>
     ${arriving.length ? `<div class="field"><span class="lbl" id="lArr">משהו מאלה הגיע?</span><div class="seg" role="group" aria-labelledby="lArr" id="fArr">${arriving.map(r=>`<button type="button" aria-pressed="false" data-p="${esc(r.product)}">${esc(r.title)}</button>`).join("")}</div></div>` : ""}
@@ -405,7 +436,7 @@ function openBuild(){
   $("#goEvents").onclick = collectInputs;
   p.scrollIntoView({behavior:"smooth", block:"start"});
 }
-function closeBuild(){ BP().hidden = true; BP().innerHTML = ""; $("#buildBtn").hidden = false; S.draft = null; S.ctx = null; }
+function closeBuild(){ BP().hidden = true; BP().innerHTML = ""; $("#buildBtn").hidden = false; S.draft = null; S.ctx = null; S.bs = null; }
 const setOut = html => { const o = $("#buildOut"); if (o) o.innerHTML = html; };
 const pressed = sel => [...document.querySelectorAll(sel + " button")].find(b => b.getAttribute("aria-pressed") === "true");
 
@@ -414,7 +445,7 @@ async function collectInputs(){
     arrived: [...document.querySelectorAll("#fArr button[aria-pressed='true']")].map(b => b.dataset.p), note: $("#fNote").value.trim(), startNow: [] };
   $("#goEvents").disabled = true;
   S.ctx = { inputs, events: [] };
-  let from = midnight(new Date()), to = addDays(from, 10);
+  let from = S.bs || midnight(new Date()), to = addDays(from, 10);
   if (CLIENT_ID){
     if (!gConnected()){ setOut(spinner("מתחברת ליומן Google…")); try { await gConnect(); renderCalBar(); } catch(e){ S.ctx.calErr = gErr(e); } }
     if (gConnected()){
@@ -434,7 +465,7 @@ function showEvents(){
   const ev = S.ctx.events;
   const rows = ev.map((e,i) => `<div class="evrow"><div class="t"><div><b>${esc(e.title)}</b><div class="muted" style="font-size:.88rem">${esc(evTime(e))}</div></div>${e.manual ? `<button type="button" class="linkbtn danger" data-del="${i}">הסרה</button>` : ""}</div>
     <div class="kinds" role="group" aria-label="סיווג האירוע">${KIND_ORDER.map(k => `<button type="button" data-i="${i}" data-k="${k}" aria-pressed="${(e.kinds||[]).includes(k)}">${esc(KIND_LABELS[k])}</button>`).join("")}</div></div>`).join("");
-  const today = todayISO();
+  const today = iso(S.bs || new Date());
   setOut(`<div style="display:flex;flex-direction:column;gap:12px;margin-top:6px">
     ${S.ctx.calErr ? `<p class="notice">${esc(S.ctx.calErr)}</p>` : (S.ctx.fromCal ? `<p class="okbox">נקראו ${ev.length} אירועים מהיומן</p>` : "")}
     <h3>האירועים ומה שזיהיתי</h3>
@@ -472,7 +503,8 @@ function runBuild(){
   setTimeout(() => {
     try {
       const startNow = S.startNow.slice();
-      S.draft = E.buildPlan({ today:new Date(), now:new Date(), events:ctx.events, inputs:{ ...ctx.inputs, startNow }, products:products(), tracking:effectiveTracking() });
+      const bs = S.bs || midnight(new Date());
+      S.draft = E.buildPlan({ today:bs, now:bs > new Date() ? bs : new Date(), events:ctx.events, inputs:{ ...ctx.inputs, startNow }, products:products(), tracking:effectiveTracking(iso(bs)) });
       showDraft();
     } catch(err){ console.error(err); setOut(`<p class="notice">הבנייה נכשלה. נסי שוב.</p>`); }
   }, 30);
@@ -497,7 +529,7 @@ function patchProduct(id, patch){
   else { const a = P.added.find(p => p.id === id); if (a) Object.assign(a, patch); }
 }
 function saveDraft(){
-  const r = S.draft, plan = r.plan, inp = S.ctx.inputs, today = todayISO();
+  const r = S.draft, plan = r.plan, inp = S.ctx.inputs, today = iso(S.bs || new Date());
   const prev = P.current && P.current.plan;
   const t = P.tracking;
   if (prev){
@@ -515,7 +547,7 @@ function saveDraft(){
   S.startNow.forEach(id => { patchProduct(id, { status:"בשימוש" }); t.starts[id] = today; if (id === "p15") patchProduct("p04", { status:"נגמר" }); });
   save(); S.sel = null; S.wi = null; closeBuild(); renderWeek(); renderProducts(); renderNext(); route();
 }
-$("#buildBtn").addEventListener("click", openBuild);
+$("#buildBtn").addEventListener("click", () => openBuild());
 
 /* ---------- תכשירים ---------- */
 function renderProducts(){
@@ -631,14 +663,14 @@ $("#expBtn").onclick = () => {
 };
 $("#impFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const s = JSON.parse(await f.text()); if (!s || !s.tracking || !Array.isArray(s.history)) throw 0; P = s; save(); S.wi = null; S.sel = null; renderAll(); $("#backupMsg").innerHTML = `<p class="okbox">הגיבוי נטען.</p>`; }
+  try { const s = JSON.parse(await f.text()); if (!s || !s.tracking || !Array.isArray(s.history)) throw 0; P = withSeed(s); save(); S.wi = null; S.sel = null; renderAll(); $("#backupMsg").innerHTML = `<p class="okbox">הגיבוי נטען.</p>`; }
   catch { $("#backupMsg").innerHTML = `<p class="notice">הקובץ לא נראה כמו גיבוי של האפליקציה.</p>`; }
   e.target.value = "";
 };
 let resetArm = false;
 $("#resetBtn").onclick = e => {
   if (!resetArm){ resetArm = true; e.target.textContent = "ללחוץ שוב כדי למחוק הכל"; setTimeout(() => { resetArm = false; e.target.textContent = "איפוס הכל"; }, 4000); return; }
-  P = freshState(); save(); S.wi = null; S.sel = null; renderAll(); resetArm = false; e.target.textContent = "איפוס הכל";
+  P = withSeed(freshState()); save(); S.wi = null; S.sel = null; renderAll(); resetArm = false; e.target.textContent = "איפוס הכל";
 };
 
 function renderAll(){ renderCalBar(); renderWeek(); renderProducts(); renderNext(); renderTips(); route(); }
