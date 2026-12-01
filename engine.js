@@ -137,6 +137,7 @@ function makeCtx(products, tracking, startNowIds, today) {
 
 /* ---------- בניית השגרה ---------- */
 function buildPlan(opts) {
+  const N = Math.max(1, Math.min(9, (opts.days | 0) || 7));   // ימים בתוכנית (ברירת מחדל 7)
   const today = midnight(opts.today || new Date());
   const now = opts.now || new Date();
   const events = (opts.events || []).map(e => ({ ...e, kinds: e.kinds || classify(e) }));
@@ -152,6 +153,8 @@ function buildPlan(opts) {
   const reasons = Array.from({length:N}, () => []);
   const summaryChanges = [], alerts = [], reminders = [];
 
+  const ovr = {};   // שינויים ידניים לפי אינדקס יום: { wash: true/false, pm: "oil"|... }
+  Object.entries(inputs.overrides || {}).forEach(([k, v]) => { const i = diffDays(parseISO(k), today); if (i >= 0 && i < N) ovr[i] = v; });
   const flags = Array.from({length:H}, (_, i) => computeDay(addDays(today, i), events));
   const dow = i => addDays(today, i).getDay();
   const isImp = i => !!flags[i]?.important;
@@ -182,6 +185,10 @@ function buildPlan(opts) {
   const washAt = {};
   for (let i = 0; i < N; i++) {
     const ds = i - last;
+    if (ovr[i] && ovr[i].wash !== undefined) {
+      if (ovr[i].wash) { washAt[i] = forced[i] ? { ...forced[i] } : { why: "נבחרה ידנית", kind: "manual" }; washIdx.push(i); last = i; }
+      continue;
+    }
     if (forced[i]) { washAt[i] = { ...forced[i] }; washIdx.push(i); last = i; continue; }
     if (blocked(i)) continue;
     if ((forced[i+1] || forced[i+2]) && ds < 5) continue;
@@ -253,6 +260,7 @@ function buildPlan(opts) {
   if (free(sat) && pmType[sat] === "regular") maskI = sat;
   else { const fri = idxDow(5); if (free(fri) && pmType[fri] === "regular") { maskI = fri; reasons[fri].push("ערב המסכה הועבר לשישי כי בשבת יש אילוץ"); } }
   if (maskI != null) pmType[maskI] = "mask";
+  Object.keys(ovr).forEach(i => { if (ovr[i].pm) { pmType[i] = ovr[i].pm; reasons[i].push("סוג הערב נבחר ידנית"); } });
 
   /* ---- רכיבים פעילים ---- */
   const startAz = C.startOf("p12"), startRet = C.startOf("p13"), startTxa = C.startOf("p14"), startTim = C.startOf("p15"), startFan = C.startOf("p16");
